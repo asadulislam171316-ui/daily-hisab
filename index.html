@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>দৈনিক হিসাব ও খরচ | Pro Vault</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Hind Siliguri', sans-serif; transition: 0.5s; overflow-x: hidden; }
+        
+        /* Hacker Theme (Login & Default) */
+        .hacker-bg { background-color: #050505; color: #00ff41; }
+        .hacker-card { background: #0a0a0a; border: 1px solid #00ff41; box-shadow: 0 0 15px rgba(0, 255, 65, 0.3); }
+        .hacker-input { background: #000 !important; border: 1px solid #00ff41 !important; color: #00ff41 !important; }
+
+        /* Multi Themes for Dashboard */
+        .neon-blue-bg { background-color: #010b13; color: #00d4ff; }
+        .neon-blue-card { background: #021627; border: 1px solid #00d4ff; box-shadow: 0 0 15px rgba(0, 212, 255, 0.3); }
+        .cyber-red-bg { background-color: #1a0101; color: #ff003c; }
+        .cyber-red-card { background: #2b0202; border: 1px solid #ff003c; box-shadow: 0 0 15px rgba(255, 0, 60, 0.3); }
+
+        @keyframes glowPop {
+            0% { transform: scale(1); text-shadow: 0 0 5px currentColor; }
+            50% { transform: scale(1.05); text-shadow: 0 0 20px currentColor; }
+            100% { transform: scale(1); text-shadow: 0 0 5px currentColor; }
+        }
+        .animate-brand { animation: glowPop 3s infinite ease-in-out; }
+        .hidden { display: none; }
+        .chat-box { height: 220px; overflow-y: auto; }
+        
+        /* Persistent Hacker Login Box */
+        #auth-section { background: #0a0a0a !important; border: 2px solid #00ff41 !important; color: #00ff41 !important; }
+    </style>
+</head>
+<body id="main-body" class="hacker-bg min-h-screen flex flex-col">
+
+    <nav class="p-4 border-b border-gray-800 sticky top-0 bg-inherit z-50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center flex-wrap gap-4">
+            <h1 id="brand-name" class="text-xl font-bold tracking-tighter uppercase animate-brand">দৈনিক হিসাব ও খরচ</h1>
+            
+            <div class="flex items-center gap-3">
+                <select id="currency-selector" onchange="updateUI()" class="bg-black border border-gray-700 text-[10px] p-1 rounded hacker-input cursor-pointer">
+                    <option value="৳">BDT (৳)</option>
+                    <option value="$">USD ($)</option>
+                    <option value="€">EUR (€)</option>
+                    <option value="₹">INR (₹)</option>
+                    <option value="SR">SAR (SR)</option>
+                    <option value="E£">EGP (E£)</option>
+                    <option value="AED">AED</option>
+                    <option value="KWD">KWD</option>
+                    <option value="QAR">QAR</option>
+                    <option value="OMR">OMR</option>
+                </select>
+
+                <select id="lang-selector" onchange="toggleLanguage()" class="bg-black border border-gray-700 text-[10px] p-1 rounded hacker-input cursor-pointer">
+                    <option value="bn">বাংলা (BN)</option>
+                    <option value="en">English (EN)</option>
+                    <option value="hi">हिन्दी (HI)</option>
+                    <option value="ko">한국어 (KO)</option>
+                    <option value="ar">العربية (AR)</option>
+                    <option value="egy">مصرى (EGY)</option>
+                    <option value="tr">Türkçe (TR)</option>
+                    <option value="ja">日本語 (JA)</option>
+                    <option value="fr">Français (FR)</option>
+                    <option value="es">Español (ES)</option>
+                </select>
+
+                <button onclick="cycleTheme()" class="text-[10px] border border-gray-700 px-2 py-1 rounded font-bold hover:bg-white/10">THEME</button>
+                <button id="logout-btn" onclick="logout()" class="hidden text-[10px] bg-red-600 text-white px-2 py-1 rounded font-bold uppercase">LOGOUT</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow container mx-auto p-4 flex items-center justify-center">
+        
+        <div id="auth-section" class="w-full max-w-md p-8 rounded-lg text-center">
+            <h1 id="auth-brand" class="text-3xl font-bold mb-6 animate-brand">দৈনিক হিসাব ও খরচ</h1>
+            
+            <div class="flex justify-center gap-6 mb-6">
+                <button onclick="switchTab('login')" id="tab-login" class="pb-2 uppercase border-b-2 border-green-500 font-bold">Login</button>
+                <button onclick="switchTab('reg')" id="tab-reg" class="pb-2 uppercase opacity-50 font-bold">Register</button>
+            </div>
+
+            <div id="login-form" class="space-y-4">
+                <input type="email" id="login-email" placeholder="Email" class="w-full p-3 hacker-input rounded outline-none text-sm">
+                <input type="password" id="login-pass" placeholder="Password" class="w-full p-3 hacker-input rounded outline-none text-sm">
+                <button onclick="handleLogin()" id="login-btn-text" class="w-full py-3 bg-green-600 text-black font-bold uppercase hover:bg-green-400">প্রবেশ করুন</button>
+            </div>
+
+            <div id="reg-form" class="hidden space-y-3">
+                <input type="text" id="reg-name" placeholder="Name" class="w-full p-3 hacker-input rounded text-sm">
+                <input type="email" id="reg-email" placeholder="Email" class="w-full p-3 hacker-input rounded text-sm">
+                <input type="password" id="reg-pass" placeholder="Password" class="w-full p-3 hacker-input rounded text-sm">
+                <button onclick="handleRegister()" id="reg-btn-text" class="w-full py-3 bg-blue-700 text-white font-bold uppercase">রেজিস্ট্রেশন</button>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-gray-900">
+                <div class="p-2 border border-green-500 rounded-lg inline-block">
+                    <p id="total-user-label" class="text-[10px] uppercase opacity-60">মোট ইউজার</p>
+                    <h3 id="user-count" class="text-2xl font-bold">0</h3>
+                </div>
+                
+                <div class="mt-6 flex justify-center gap-6 text-2xl">
+                    <a href="https://facebook.com/khalidahmed.rana.9" target="_blank" class="text-blue-600 hover:scale-110 transition"><i class="fab fa-facebook"></i></a>
+                    <a href="#" class="text-pink-600 hover:scale-110 transition"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="text-sky-500 hover:scale-110 transition"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="text-green-500 hover:scale-110 transition"><i class="fab fa-whatsapp"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard" class="hidden w-full max-w-6xl space-y-6 py-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="p-6 rounded-lg text-center dashboard-card">
+                    <p id="txt-inc-label" class="text-xs opacity-70 uppercase font-bold">ইনকাম</p>
+                    <h2 id="total-income" class="text-4xl font-bold">0</h2>
+                </div>
+                <div class="p-6 rounded-lg text-center dashboard-card">
+                    <p id="txt-exp-label" class="text-xs opacity-70 uppercase font-bold">খরচ</p>
+                    <h2 id="total-expense" class="text-4xl font-bold text-red-500">0</h2>
+                </div>
+                <div class="p-6 rounded-lg text-center dashboard-card">
+                    <p id="txt-bal-label" class="text-xs opacity-70 uppercase font-bold">ব্যালেন্স</p>
+                    <h2 id="balance" class="text-4xl font-bold text-blue-500">0</h2>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="p-6 rounded-lg dashboard-card">
+                    <h3 id="input-panel-label" class="mb-4 font-bold border-b border-gray-800 pb-2 text-sm uppercase">ডেটা ইনপুট</h3>
+                    <div class="space-y-4">
+                        <input type="number" id="amount" placeholder="পরিমাণ" class="w-full p-2 rounded outline-none dashboard-input">
+                        <select id="type" class="w-full p-2 rounded dashboard-input">
+                            <option value="income">Income (+)</option>
+                            <option value="expense">Expense (-)</option>
+                        </select>
+                        <input type="text" id="note" placeholder="নোট" class="w-full p-2 rounded outline-none dashboard-input">
+                        <button onclick="addEntry()" id="save-btn-text" class="w-full py-2 bg-green-600 text-black font-bold uppercase rounded">সেভ করুন</button>
+                    </div>
+                </div>
+
+                <div class="p-6 rounded-lg dashboard-card">
+                    <h3 id="ai-agent-label" class="mb-4 font-bold border-b border-gray-800 pb-2 text-sm uppercase">AI এজেন্ট</h3>
+                    <div id="chat-box" class="chat-box p-3 mb-4 bg-black/40 border border-gray-800 text-xs rounded">
+                        <p class="opacity-40 italic" id="ai-status-text">> AI System Online...</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="chat-input" placeholder="জিজ্ঞাসা করুন..." class="flex-grow p-2 dashboard-input rounded text-sm outline-none">
+                        <button onclick="askAI()" id="ai-send-btn" class="bg-blue-600 text-white px-4 rounded text-xs font-bold uppercase">SEND</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 rounded-lg dashboard-card">
+                <h3 id="history-label" class="mb-4 font-bold text-sm border-b border-gray-800 pb-2 uppercase">হিস্ট্রি</h3>
+                <div class="overflow-x-auto max-h-60">
+                    <table class="w-full text-sm">
+                        <tbody id="history-table"></tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-12 p-8 border-2 border-red-600 border-dashed rounded-xl bg-red-600/5 text-center">
+                    <button onclick="clearHistory()" id="clear-btn-text" class="px-8 py-3 bg-red-600 text-white rounded-lg text-lg font-black uppercase shadow-lg shadow-red-900/50 mb-4 transition hover:bg-red-800">ক্লিয়ার হিস্ট্রি (CLEAR ALL)</button>
+                    <p id="clear-warning-text" class="text-sm md:text-xl text-red-500 font-bold uppercase leading-relaxed tracking-wide">ক্লিয়ার হিস্টোরিতে ক্লিক করতে আপনার সকল হিস্টোরি ডিলিট হয়ে যাবে তো ক্লিয়ার স্টোরি তে ক্লিক দেওয়ার আগে অবশ্যই ভেবেচিন্তে ক্লিক দিবেন ধন্যবাদ।</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="p-6 border-t border-gray-900 text-center opacity-40 text-[10px]">
+        <p>© 2025 দৈনিক হিসাব ও খরচ | Ultimate Multi-User Vault</p>
+    </footer>
+
+    <script>
+        let themes = ['hacker', 'neon-blue', 'cyber-red'];
+        let currentThemeIndex = 0;
+        let currentUser = null;
+
+        const translations = {
+            bn: { brand: "দৈনিক হিসাব ও খরচ", login: "প্রবেশ করুন", reg: "রেজিস্ট্রেশন", totalUser: "মোট ইউজার", inc: "ইনকাম", exp: "খরচ", bal: "ব্যালেন্স", input: "ডেটা ইনপুট", save: "সেভ করুন", ai: "AI এজেন্ট", history: "হিস্ট্রি", clearBtn: "ক্লিয়ার হিস্ট্রি", warning: "ক্লিয়ার হিস্টোরিতে ক্লিক করতে আপনার সকল হিস্টোরি ডিলিট হয়ে যাবে তো ক্লিয়ার স্টোরি তে ক্লিক দেওয়ার আগে অবশ্যই ভেবেচিন্তে ক্লিক দিবেন ধন্যবাদ।" },
+            en: { brand: "Daily Hisab & Expense", login: "Login Now", reg: "Register", totalUser: "Total Users", inc: "Income", exp: "Expense", bal: "Balance", input: "Data Input", save: "SAVE DATA", ai: "AI Agent", history: "History", clearBtn: "CLEAR ALL DATA", warning: "Clicking 'Clear History' will delete all your records permanently. Please think carefully before clicking. Thank you." },
+            hi: { brand: "दैनिक हिसाब और खर्च", login: "लॉगिन", reg: "पंजीकरण", totalUser: "कुल उपयोगकर्ता", inc: "आय", exp: "व्यय", bal: "शेष", input: "डेटा इनपुट", save: "सुरक्षित करें", ai: "AI एजेंट", history: "इतिहास", clearBtn: "इतिहास साफ़ करें", warning: "इतिहास साफ़ करें पर क्लिक करने से आपके सभी रिकॉर्ड हट जाएंगे। कृपया सोच-समझकर क्लिक करें। धन्यवाद।" },
+            ko: { brand: "일일 계정과 비용", login: "로그인", reg: "등록", totalUser: "총 사용자", inc: "수입", exp: "지출", bal: "잔액", input: "데이터 입력", save: "저장하기", ai: "AI 에이전트", history: "기록", clearBtn: "기록 삭제", warning: "기록 삭제를 클릭하면 모든 데이터가 삭제됩니다. 클릭하기 전에 신중히 생각하십시오. 감사합니다." },
+            ar: { brand: "الحساب اليومي والمصاريف", login: "دخول", reg: "تسجيل", totalUser: "المستخدمين", inc: "دخل", exp: "مصاريف", bal: "رصيد", input: "إدخال", save: "حفظ", ai: "AI وكيل", history: "سجل", clearBtn: "مسح السجل", warning: "سيؤدي النقر فوق مسح السجل إلى حذف جميع سجلاتك. يرجى التفكير بعناية قبل النقر. شكرًا لك." },
+            egy: { brand: "الحساب اليومى والمصاريف", login: "ادخل", reg: "سجل", totalUser: "الناس", inc: "دخل", exp: "مصاريف", bal: "الباقى", input: "اكتب", save: "شিল", ai: "AI وكيل", history: "قديم", clearBtn: "امسح کلو", warning: "لما تدوس هنا كل حاجة هتتمسح، خلي بالك كويس قبل ما تدوس. شكراً." },
+            tr: { brand: "Günlük Hesap ve Gider", login: "Giriş Yap", reg: "Kayıt Ol", totalUser: "Kullanıcılar", inc: "Gelir", exp: "Gider", bal: "Bakiye", input: "Veri Girişi", save: "Kaydet", ai: "AI Ajanı", history: "Geçmiş", clearBtn: "TEMİZLE", warning: "Geçmişi Temizle'ye tıkladığınızda tüm kayıtlarınız silinecektir. Lütfen tıklamadan önce dikkatlice düşünün. Teşekkürler." },
+            ja: { brand: "毎日の会計と費用", login: "ログイン", reg: "登録", totalUser: "ユーザー数", inc: "収入", exp: "支出", bal: "残高", input: "データ入力", save: "保存", ai: "AIエージェント", history: "履歴", clearBtn: "履歴を削除", warning: "履歴を削除をクリックすると、すべての記録が削除されます。クリックする前によく考えてください。ありがとうございました。" },
+            fr: { brand: "Compte Quotidien", login: "Connexion", reg: "S'inscrire", totalUser: "Utilisateurs", inc: "Revenu", exp: "Dépense", bal: "Solde", input: "Entrée", save: "Sauver", ai: "Agent AI", history: "Histoire", clearBtn: "EFFACER", warning: "Cliquer sur 'Effacer l'historique' supprimera tous vos dossiers. Veuillez bien réfléchir avant de cliquer. Merci." },
+            es: { brand: "Cuenta Diaria", login: "Acceso", reg: "Registro", totalUser: "Usuarios", inc: "Ingresos", exp: "Gastos", bal: "Saldo", input: "Entrada", save: "Guardar", ai: "Agente AI", history: "Historial", clearBtn: "BORRAR TODO", warning: "Hacer clic en 'Borrar historial' eliminará todos sus registros. Por favor, piense cuidadosamente antes de hacer clic. Gracias." }
+        };
+
+        function toggleLanguage() {
+            const lang = document.getElementById('lang-selector').value;
+            const t = translations[lang];
+            document.getElementById('brand-name').innerText = t.brand;
+            document.getElementById('auth-brand').innerText = t.brand;
+            document.getElementById('login-btn-text').innerText = t.login;
+            document.getElementById('reg-btn-text').innerText = t.reg;
+            document.getElementById('total-user-label').innerText = t.totalUser;
+            document.getElementById('txt-inc-label').innerText = t.inc;
+            document.getElementById('txt-exp-label').innerText = t.exp;
+            document.getElementById('txt-bal-label').innerText = t.bal;
+            document.getElementById('input-panel-label').innerText = t.input;
+            document.getElementById('save-btn-text').innerText = t.save;
+            document.getElementById('ai-agent-label').innerText = t.ai;
+            document.getElementById('history-label').innerText = t.history;
+            document.getElementById('clear-btn-text').innerText = t.clearBtn;
+            document.getElementById('clear-warning-text').innerText = t.warning;
+        }
+
+        function cycleTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            const theme = themes[currentThemeIndex];
+            const body = document.getElementById('main-body');
+            const cards = document.querySelectorAll('.dashboard-card');
+            const inputs = document.querySelectorAll('.dashboard-input');
+            body.className = `${theme}-bg min-h-screen flex flex-col`;
+            cards.forEach(c => c.className = `p-6 rounded-lg dashboard-card ${theme}-card`);
+            inputs.forEach(i => i.className = `w-full p-2 rounded outline-none dashboard-input ${theme}-input`);
+        }
+
+        function switchTab(type) {
+            document.getElementById('login-form').classList.toggle('hidden', type !== 'login');
+            document.getElementById('reg-form').classList.toggle('hidden', type !== 'reg');
+            document.getElementById('tab-login').classList.toggle('active-tab', type === 'login');
+            document.getElementById('tab-reg').classList.toggle('active-tab', type === 'reg');
+        }
+
+        function handleRegister() {
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-pass').value;
+            if(!name || !email || !pass) return alert("সব তথ্য পূরণ করুন");
+            const users = JSON.parse(localStorage.getItem('vault_users')) || {};
+            users[email] = { name, pass, data: [] };
+            localStorage.setItem('vault_users', JSON.stringify(users));
+            alert("রেজিস্ট্রেশন সফল!");
+            updateCount();
+            switchTab('login');
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-pass').value;
+            const users = JSON.parse(localStorage.getItem('vault_users')) || {};
+            if(users[email] && users[email].pass === pass) {
+                currentUser = email;
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('logout-btn').classList.remove('hidden');
+                updateUI();
+            } else { alert("ভুল ইমেইল বা পাসওয়ার্ড!"); }
+        }
+
+        function addEntry() {
+            const amount = parseFloat(document.getElementById('amount').value);
+            const type = document.getElementById('type').value;
+            const note = document.getElementById('note').value;
+            if(!amount || !note) return;
+            const users = JSON.parse(localStorage.getItem('vault_users'));
+            users[currentUser].data.push({ amount, type, note, date: new Date().toLocaleDateString() });
+            localStorage.setItem('vault_users', JSON.stringify(users));
+            updateUI();
+            document.getElementById('amount').value = '';
+            document.getElementById('note').value = '';
+        }
+
+        function clearHistory() {
+            if(confirm("সব হিসাব ডিলিট করতে চান?")) {
+                const users = JSON.parse(localStorage.getItem('vault_users'));
+                users[currentUser].data = [];
+                localStorage.setItem('vault_users', JSON.stringify(users));
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            const users = JSON.parse(localStorage.getItem('vault_users'));
+            const logs = users[currentUser].data;
+            const symbol = document.getElementById('currency-selector').value;
+            const lang = document.getElementById('lang-selector').value;
+
+            let inc = logs.filter(l => l.type === 'income').reduce((a, b) => a + b.amount, 0);
+            let exp = logs.filter(l => l.type === 'expense').reduce((a, b) => a + b.amount, 0);
+            document.getElementById('total-income').innerText = symbol + inc;
+            document.getElementById('total-expense').innerText = symbol + exp;
+            document.getElementById('balance').innerText = symbol + (inc - exp);
+            document.getElementById('history-table').innerHTML = logs.map(l => `
+                <tr class="border-b border-gray-800">
+                    <td class="p-2 opacity-50 text-[10px]">${l.date}</td>
+                    <td class="p-2 font-bold">${l.note}</td>
+                    <td class="p-2 uppercase ${l.type === 'income' ? 'text-green-500' : 'text-red-500'} text-xs">${l.type}</td>
+                    <td class="p-2 text-right font-bold">${symbol}${l.amount}</td>
+                </tr>
+            `).reverse().join('');
+        }
+
+        function askAI() {
+            const input = document.getElementById('chat-input').value.toLowerCase();
+            const box = document.getElementById('chat-box');
+            const users = JSON.parse(localStorage.getItem('vault_users'));
+            const logs = users[currentUser].data;
+            const symbol = document.getElementById('currency-selector').value;
+            const lang = document.getElementById('lang-selector').value;
+
+            let inc = logs.filter(l => l.type === 'income').reduce((a, b) => a + b.amount, 0);
+            let exp = logs.filter(l => l.type === 'expense').reduce((a, b) => a + b.amount, 0);
+            let bal = inc - exp;
+            let res = (lang === 'bn' ? "বুঝতে পারিনি।" : "Didn't understand.");
+
+            if(input.match(/income|ইনকাম|আয়|খরচ|expense|ব্যয়|balance|ব্যালেন্স|টাকা/)) {
+                if(input.match(/খরচ|expense|ব্যয়/)) res = (lang === 'bn' ? "মোট খরচ: " : "Total Expense: ") + symbol + exp;
+                else if(input.match(/ইনকাম|income|আয়/)) res = (lang === 'bn' ? "মোট ইনকাম: " : "Total Income: ") + symbol + inc;
+                else res = (lang === 'bn' ? "অবশিষ্ট ব্যালেন্স: " : "Balance: ") + symbol + bal;
+            }
+
+            box.innerHTML += `<p class="mt-2 text-white font-semibold">> User: ${input}</p><p class="font-bold text-green-400">> AI: ${res}</p>`;
+            box.scrollTop = box.scrollHeight;
+            document.getElementById('chat-input').value = '';
+        }
+
+        function updateCount() {
+            const users = JSON.parse(localStorage.getItem('vault_users')) || {};
+            document.getElementById('user-count').innerText = Object.keys(users).length;
+        }
+
+        function logout() { location.reload(); }
+        updateCount();
+    </script>
+</body>
+</html>
